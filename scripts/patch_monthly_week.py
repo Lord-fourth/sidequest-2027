@@ -48,7 +48,6 @@ def patch_app(app_path):
 
     old_weekly = '<small>${esc(g.cadence)}</small></div><button class="tiny-action roadmap-week-move"'
     new_weekly = """<small>${g.id==='newspaper'?'One-off':esc(g.cadence)} <span class="week-scope-tag ${isYearLongGoal(g) ? 'year-round' : 'month-focus'}">${isYearLongGoal(g) ? 'YEAR-LONG' : monthName(m).toUpperCase() + ' FOCUS'}</span></small></div><button class="tiny-action roadmap-week-move\""""
-"
     if old_weekly in source:
         source = source.replace(old_weekly, new_weekly, 1)
     elif "week-scope-tag" not in source:
