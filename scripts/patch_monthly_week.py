@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 def patch_app(app_path):
     path = Path(app_path)
