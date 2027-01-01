@@ -1,6 +1,8 @@
 name: Deploy SIDEQUEST 2027 to GitHub Pages
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -21,26 +23,38 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Assemble static site
+
+      - name: Assemble complete static site
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p _site /tmp/sidequest-release
-          base64 --decode bundle.tar.gz.b64 | tar -xz -C /tmp/sidequest-release
+          cat bundle-parts/part-*.b64 | base64 --decode | tar --zstd -x -C /tmp/sidequest-release
           cp -R /tmp/sidequest-release/sidequest-2027/. _site/
           touch _site/.nojekyll
-          echo '--- extracted files ---'
-          find _site -maxdepth 3 -type f -printf '%p %s bytes\\n' | sort
-          echo '--- index asset references ---'
-          grep -E '(stylesheet|script src=)' _site/index.html
-          echo '--- asset existence ---'
-          test -s _site/styles.css && test -s _site/app.js && test -s _site/data.js
+          echo '--- deployed files ---'
+          find _site -maxdepth 3 -type f -printf '%p %s bytes\n' | sort
+          echo '--- asset verification ---'
+          test -s _site/index.html
+          test -s _site/styles.css
+          test -s _site/app.js
+          test -s _site/data.js
+          test -s _site/manifest.webmanifest
+          test -s _site/sw.js
+          grep -q 'styles.css' _site/index.html
+          grep -q 'app.js' _site/index.html
+          grep -q 'data.js' _site/index.html
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
+
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
