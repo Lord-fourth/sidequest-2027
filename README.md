@@ -14,3 +14,7 @@ The app remains local-first and supports optional private cross-device sync thro
 Follow [SUPABASE_SETUP.md](SUPABASE_SETUP.md) and run [supabase/setup.sql](supabase/setup.sql) once in your project's Supabase SQL Editor. The browser app uses only the Supabase publishable key; never add a secret key or service-role key to this repository.
 
 Existing records on a device are retained and uploaded when you first sign in. Keep using Settings & backup to export independent backups.
+
+## Interface
+
+The app uses a Gemini-inspired dark interface with Inter and JetBrains Mono typography, amber accents, compact cards and responsive navigation. This is a visual-only layer over the original SIDEQUEST goal trackers, planner, journal and sync behavior.
