@@ -62,7 +62,7 @@ manifest.write_text(manifest_text, encoding="utf-8")
 # Precache new styles/assets and force older installed PWAs to refresh.
 sw = site / "sw.js"
 sw_text = sw.read_text(encoding="utf-8")
-sw_text = re.sub(r"const CACHE = .*?;", "const CACHE = 'sidequest-2027-v7';", sw_text, count=1)
+sw_text = re.sub(r"const CACHE = .*?;", "const CACHE = 'sidequest-2027-v8';", sw_text, count=1)
 files_match = re.search(r"const FILES = \[(.*?)\];", sw_text, flags=re.S)
 if files_match:
     files = files_match.group(1)
@@ -92,6 +92,12 @@ patch_namespace = {}
 exec(compile(planner_patch, str(repo_root / "scripts" / "patch_app.py"), "exec"), patch_namespace)
 patch_namespace["patch_app"](app)
 
+# Month-aware weekly board: include this month's active goals plus full-year routines.
+monthly_namespace = {}
+monthly_script = (repo_root / "scripts" / "patch_monthly_week.py").read_text(encoding="utf-8")
+exec(compile(monthly_script, str(repo_root / "scripts" / "patch_monthly_week.py"), "exec"), monthly_namespace)
+monthly_namespace["patch_app"](app)
+
 for name in ["index.html", "styles.css", "app.js", "data.js", "gemini-ui.css",
              "cloud-config.js", "cloud-sync.js", "cloud-sync.css",
              "manifest.webmanifest", "sw.js"]:
@@ -102,12 +108,12 @@ patched = index.read_text(encoding="utf-8")
 for token in [gemini_css, cloud_css, script_tag, "fonts.googleapis.com/css2?family=Inter"]:
     if token not in patched:
         raise SystemExit(f"Missing required asset reference: {token}")
-if "sidequest-2027-v7" not in sw.read_text(encoding="utf-8"):
+if "sidequest-2027-v8" not in sw.read_text(encoding="utf-8"):
     raise SystemExit("Service worker cache version was not bumped")
 if "Gemini-inspired SIDEQUEST UI" not in (site / "gemini-ui.css").read_text(encoding="utf-8"):
     raise SystemExit("Gemini UI stylesheet was not copied")
 planner_js = app.read_text(encoding="utf-8")
-for marker in ["2027 Master Roadmap", "data-plan-drop-month", "data-plan-drop-day", "goalScheduleForm"]:
+for marker in ["2027 Master Roadmap", "data-plan-drop-month", "data-plan-drop-day", "goalScheduleForm", "isGoalScheduledInMonth", "YEAR-LONG", "focus goals"]:
     if marker not in planner_js:
         raise SystemExit(f"Planner interaction missing: {marker}")
 print("Gemini UI, cloud sync and PWA assets patched and verified.")

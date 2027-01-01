@@ -150,3 +150,8 @@ a{color:inherit;text-decoration:none}::selection{background:rgba(245,158,11,.28)
 @media(max-width:1150px){.roadmap-month-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.roadmap-pool-goals{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:780px){.roadmap-month-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.roadmap-month-card{padding:8px;min-height:105px}.roadmap-month-head{gap:6px}.roadmap-drop-hint{display:none}.roadmap-goal{gap:5px;padding:6px}.roadmap-goal-copy strong{font-size:7px}.roadmap-move-button{padding:5px 6px;font-size:7px}.roadmap-pool-goals{grid-template-columns:1fr}.roadmap-board{padding:13px}.schedule-form-grid{grid-template-columns:1fr}}
 @media(max-width:390px){.roadmap-month-grid{grid-template-columns:1fr}.roadmap-month-card{min-height:0}.roadmap-pool-goals{grid-template-columns:1fr}}
+
+/* Labels make month-specific focus items distinct from year-long routines. */
+.week-scope-tag{display:inline-flex;align-items:center;margin-left:5px;padding:2px 5px;border-radius:4px;font:7px var(--mono);letter-spacing:.05em;vertical-align:1px;white-space:nowrap}
+.week-scope-tag.year-round{color:#6EE7B7;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.16)}
+.week-scope-tag.month-focus{color:#FCD34D;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.17)}
