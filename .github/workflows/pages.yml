@@ -29,6 +29,12 @@ jobs:
           base64 --decode bundle.tar.gz.b64 | tar -xz -C /tmp/sidequest-release
           cp -R /tmp/sidequest-release/sidequest-2027/. _site/
           touch _site/.nojekyll
+          echo '--- extracted files ---'
+          find _site -maxdepth 3 -type f -printf '%p %s bytes\\n' | sort
+          echo '--- index asset references ---'
+          grep -E '(stylesheet|script src=)' _site/index.html
+          echo '--- asset existence ---'
+          test -s _site/styles.css && test -s _site/app.js && test -s _site/data.js
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
