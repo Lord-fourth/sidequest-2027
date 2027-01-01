@@ -85,7 +85,7 @@ def patch_app(app_path):
     )
     source = source.replace(
         "const defaultWeek=WEEKLY_GOALS.has(id)?'all':1;\n    return {month:defaultMonth,week:defaultWeek,day:DEFAULT_PLAN_DAYS[id]||'Saturday',...saved};",
-        "const defaultWeek=id==='photography'?'alternate':(WEEKLY_GOALS.has(id)?'all':1);\n    const plan={month:defaultMonth,week:defaultWeek,day:DEFAULT_PLAN_DAYS[id]||'Saturday',...saved};\n    if(id==='photography' && saved.weekExplicit!==true) plan.week='alternate';\n    if(id==='newspaper') {\n      if(saved.monthExplicit!==true) plan.month=0;\n      if(saved.weekExplicit!==true) plan.week=1;\n      if(saved.dayExplicit!==true) plan.day='Saturday';\n    }\n    return plan;",
+        "const defaultWeek=id==='photography'?'alternate':(WEEKLY_GOALS.has(id)?'all':1);\n    const plan={month:defaultMonth,week:defaultWeek,day:DEFAULT_PLAN_DAYS[id]||'Saturday',...saved};\n    if(id==='photography' && saved.weekExplicit!==true) plan.week='alternate';\n    if(id==='newspaper') {\n      if(plan.month==='all') plan.month=0;\n      if(plan.week==='all'||plan.week==='alternate') plan.week=1;\n      if(plan.day==='Every day') plan.day='Saturday';\n    }\n    return plan;",
         1
     )
     # Avoid a nested JavaScript template string when rewriting the human-readable label.
