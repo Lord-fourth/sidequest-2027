@@ -31,19 +31,24 @@ jobs:
           mkdir -p _site /tmp/sidequest-release
           cat bundle-parts/part-*.b64 | base64 --decode | tar --zstd -x -C /tmp/sidequest-release
           cp -R /tmp/sidequest-release/sidequest-2027/. _site/
+          cp cloud-config.js cloud-sync.js cloud-sync.css _site/
+          python3 scripts/patch_site.py _site
           touch _site/.nojekyll
           echo '--- deployed files ---'
-          find _site -maxdepth 3 -type f -printf '%p %s bytes\n' | sort
+          find _site -maxdepth 3 -type f -printf '%p %s bytes\\n' | sort
           echo '--- asset verification ---'
           test -s _site/index.html
           test -s _site/styles.css
           test -s _site/app.js
           test -s _site/data.js
+          test -s _site/cloud-config.js
+          test -s _site/cloud-sync.js
+          test -s _site/cloud-sync.css
           test -s _site/manifest.webmanifest
           test -s _site/sw.js
           grep -q 'styles.css' _site/index.html
           grep -q 'app.js' _site/index.html
-          grep -q 'data.js' _site/index.html
+          grep -q 'cloud-sync.js' _site/index.html
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
