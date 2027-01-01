@@ -236,7 +236,10 @@
       if (error) throw error;
       lastCloudAt = now; localStorage.setItem(META_KEY, now);
       renderStatus('synced', 'Your goals, schedules, logs and attachments are backed up.');
-      if (showFeedback) showMessage('Everything is synced.');
+      if (showFeedback) {
+        showMessage('Everything is synced.');
+        window.setTimeout(() => { if (modal && !modal.hidden) closeModal(); }, 1600);
+      }
       updateAccountUi();
     } catch (e) {
       console.error('SIDEQUEST cloud sync:', e);
