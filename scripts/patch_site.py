@@ -4,6 +4,7 @@ import re
 import sys
 
 site = Path(sys.argv[1] if len(sys.argv) > 1 else "_site")
+repo_root = Path(__file__).resolve().parent.parent
 index = site / "index.html"
 html = index.read_text(encoding="utf-8")
 
@@ -23,12 +24,24 @@ if script_tag not in html:
     html = html.replace("</body>", injection + "</body>", 1)
 index.write_text(html, encoding="utf-8")
 
+# Append the design-only refinement layer to the existing app stylesheet.
+# The bundled data model and application JavaScript are intentionally untouched.
+ux_source = repo_root / "ux-polish.css"
+styles = site / "styles.css"
+if not ux_source.exists() or not styles.exists():
+    raise SystemExit("UX stylesheet or base styles.css is missing")
+base_css = styles.read_text(encoding="utf-8")
+ux_css = ux_source.read_text(encoding="utf-8")
+marker = "/* SIDEQUEST UX polish v1"
+if marker not in base_css:
+    styles.write_text(base_css.rstrip() + "\n\n" + ux_css + "\n", encoding="utf-8")
+
 # Keep the old client cache from pinning an earlier build.
 sw = site / "sw.js"
 if sw.exists():
     text = sw.read_text(encoding="utf-8")
-    text = re.sub(r"const CACHE = ['\"][^'\"]+['\"];", "const CACHE = 'sidequest-2027-v2';", text, count=1)
-    m = re.search(r"const FILES = \[(.*?)\];", text, flags=re.S)
+    text = re.sub(r"const CACHE = ['\\"][^'\\"]+['\\"];", "const CACHE = 'sidequest-2027-v3';", text, count=1)
+    m = re.search(r"const FILES = \\[(.*?)\\];", text, flags=re.S)
     if m:
         files = m.group(1)
         for item in ["'./cloud-config.js'", "'./cloud-sync.js'", "'./cloud-sync.css'"]:
@@ -62,4 +75,6 @@ for name in ["index.html", "styles.css", "app.js", "data.js", "cloud-config.js",
         raise SystemExit(f"Required file missing or empty: {name}")
 if script_tag not in index.read_text(encoding="utf-8"):
     raise SystemExit("Cloud sync script tag was not inserted")
-print("Cloud sync assets patched and verified.")
+if "SIDEQUEST UX polish v1" not in styles.read_text(encoding="utf-8"):
+    raise SystemExit("UX stylesheet was not appended")
+print("Cloud sync and UX polish assets patched and verified.")
