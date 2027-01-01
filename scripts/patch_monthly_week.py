@@ -90,4 +90,22 @@ def patch_app(app_path):
     new_footer = "The week shows only goals active in this month, plus routines that run throughout the year. Use Move to change a goal's month, week or anchor day."
     source = source.replace(old_footer, new_footer, 1)
 
+
+    # Show year-long routines directly on the roadmap instead of hiding them in a collapsed disclosure.
+    old_pool = """<details class="roadmap-year-pool"><summary><span><strong>All-year / unscheduled goals</strong><small>\${allYear.length} goals · recurring or not assigned to a specific month</small></span><span class="chip">Drag from here</span></summary>"""
+    new_pool = """<section class="roadmap-year-pool roadmap-year-pool-visible"><div class="roadmap-year-pool-head"><span><strong>Year-long routines</strong><small>\${allYear.length} goals · visible throughout 2027</small></span><span class="chip amber">Always active</span></div>"""
+    if old_pool in source:
+        source = source.replace(old_pool, new_pool, 1)
+    elif "roadmap-year-pool-visible" not in source:
+        raise SystemExit("Could not find the collapsed year-long goal pool")
+
+    pool_marker = """<div class="roadmap-pool-goals">\${allYear.map(roadmapGoalChip).join('')||'<div class="roadmap-empty">All goals are assigned to a month.</div>'}</div></div>
+      </details>"""
+    pool_marker_new = """<div class="roadmap-pool-goals">\${allYear.map(roadmapGoalChip).join('')||'<div class="roadmap-empty">All goals are assigned to a month.</div>'}</div></div>
+      </section>"""
+    if pool_marker in source:
+        source = source.replace(pool_marker, pool_marker_new, 1)
+    elif "roadmap-year-pool-visible" in source and "</details>" in source[source.find("roadmap-year-pool-visible"):source.find("roadmap-year-pool-visible")+1500]:
+        raise SystemExit("Could not replace the year-long pool closing tag")
+
     path.write_text(source, encoding="utf-8")

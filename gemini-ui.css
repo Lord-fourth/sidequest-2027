@@ -155,3 +155,71 @@ a{color:inherit;text-decoration:none}::selection{background:rgba(245,158,11,.28)
 .week-scope-tag{display:inline-flex;align-items:center;margin-left:5px;padding:2px 5px;border-radius:4px;font:7px var(--mono);letter-spacing:.05em;vertical-align:1px;white-space:nowrap}
 .week-scope-tag.year-round{color:#6EE7B7;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.16)}
 .week-scope-tag.month-focus{color:#FCD34D;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.17)}
+
+
+/* Readability pass: larger type across the planner, with special emphasis on weekly actions. */
+body{font-size:14px}
+.page-subtitle{font-size:13px;line-height:1.65}
+.eyebrow{font-size:10px}
+.section-title{font-size:18px}
+.section-note{font-size:12px;line-height:1.5}
+.btn{font-size:12px;min-height:39px}
+.btn-small{font-size:11px}
+.nav-item{font-size:13px;min-height:44px}
+.nav-count{font-size:10px}
+.chip{font-size:9px;padding:6px 9px}
+.subtle-note{font-size:11px;line-height:1.6}
+.week-day-head{padding:11px 12px;margin-bottom:10px}
+.week-day-head strong{font:700 12px var(--sans);letter-spacing:.025em}
+.week-day-head .chip{font-size:10px}
+.planned-goal-list{gap:9px}
+.planned-goal{gap:10px;padding:10px 11px;min-height:54px;border-radius:10px}
+.planned-goal-emoji{width:31px;height:31px;font-size:16px}
+.planned-goal-copy strong{font-size:13px;line-height:1.35;font-weight:700}
+.planned-goal-copy small{font-size:11px;line-height:1.4;white-space:normal;overflow:visible;text-overflow:clip}
+.week-scope-tag{font-size:8px;padding:3px 6px;margin-left:4px}
+.roadmap-week-move,.planned-goal .tiny-action{width:31px;height:31px;min-width:31px;font-size:14px;display:inline-grid;place-items:center}
+.empty-day{font-size:11px;line-height:1.55;padding:11px}
+.plan-week-picker>span{font-size:11px}
+.plan-week-picker .status-select{font-size:12px;padding:9px 11px}
+.roadmap-board-head .section-note{font-size:12px}
+.roadmap-month-head strong,.roadmap-month-select strong{font-size:13px}
+.roadmap-month-head small,.roadmap-month-select small{font-size:10px}
+.roadmap-goal{gap:8px;padding:8px}
+.roadmap-goal-emoji{width:27px;height:27px;font-size:15px}
+.roadmap-goal-copy strong{font-size:12px;line-height:1.4}
+.roadmap-goal-copy small{font-size:10px;line-height:1.4}
+.roadmap-move-button{font-size:9px;padding:6px 8px}
+.roadmap-empty{font-size:10px;line-height:1.5;padding:11px}
+.roadmap-year-pool-visible{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
+.roadmap-year-pool-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:2px 1px 10px}
+.roadmap-year-pool-head>span:first-child{display:grid;gap:3px}
+.roadmap-year-pool-head strong{font:750 15px var(--sans);color:#F1F5F9}
+.roadmap-year-pool-head small{font:11px var(--sans);color:#AAB6C7;line-height:1.45}
+.roadmap-pool-drop{padding:12px}
+.roadmap-pool-intro{font:10px var(--sans);color:#94A3B8;margin:0 0 10px}
+.roadmap-pool-goals{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.roadmap-year-pool-visible .roadmap-goal{min-height:52px}
+.goal-plan-name strong{font-size:12px}
+.goal-plan-name small,.plan-control>span{font-size:10px}
+.plan-control .status-select{font-size:11px}
+@media(max-width:780px){
+  body{font-size:14px}
+  .page-title{font-size:clamp(30px,7.8vw,38px)}
+  .page-subtitle{font-size:13px}
+  .section-title{font-size:17px}
+  .section-note{font-size:11px}
+  .planned-goal{padding:10px;min-height:58px}
+  .planned-goal-copy strong{font-size:13px}
+  .planned-goal-copy small{font-size:11px}
+  .roadmap-pool-goals{grid-template-columns:1fr}
+  .roadmap-year-pool-head strong{font-size:14px}
+  .roadmap-year-pool-head small{font-size:10px}
+  .roadmap-goal-copy strong{font-size:12px}
+  .roadmap-goal-copy small{font-size:10px}
+}
+@media(max-width:390px){
+  .planned-goal-emoji{width:28px;height:28px}
+  .planned-goal-copy strong{font-size:12px}
+  .planned-goal-copy small{font-size:10px}
+}
