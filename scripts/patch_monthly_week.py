@@ -24,6 +24,13 @@ def patch_app(app_path):
             raise SystemExit("Could not find the existing weekly-goal defaults")
         source = source.replace(anchor, anchor + "\n" + helpers.rstrip(), 1)
 
+    # Newspaper reading is a one-off goal, not a weekly routine.
+    source = source.replace(
+        "const WEEKLY_GOALS = new Set(['keyboard','badminton','juggling','photography','speaking','editing','newspaper','swimming','selfdefence','silence','bodylanguage','pullups','runclub','useless']);",
+        "const WEEKLY_GOALS = new Set(['keyboard','badminton','juggling','photography','speaking','editing','swimming','selfdefence','silence','bodylanguage','pullups','runclub','useless']);",
+        1
+    )
+
     old_filter = "    const visibleGoals=goals.filter(g=>{const p=getGoalPlan(g);return p.month==='all'||Number(p.month)===m;});"
     new_filter = "    const visibleGoals=goals.filter(g=>isGoalScheduledInMonth(g,m));"
     if old_filter in source:
@@ -40,6 +47,7 @@ def patch_app(app_path):
         )
 
     old_weekly = '<small>${esc(g.cadence)}</small></div><button class="tiny-action roadmap-week-move"'
+    new_weekly = """<small>${g.id==='newspaper'?'One-off':esc(g.cadence)} <span class="week-scope-tag ${isYearLongGoal(g) ? 'year-round' : 'month-focus'}">${isYearLongGoal(g) ? 'YEAR-LONG' : monthName(m).toUpperCase() + ' FOCUS'}</span></small></div><button class="tiny-action roadmap-week-move\""""
     new_weekly = """<small>${esc(g.cadence)} <span class="week-scope-tag ${isYearLongGoal(g) ? 'year-round' : 'month-focus'}">${isYearLongGoal(g) ? 'YEAR-LONG' : monthName(m).toUpperCase() + ' FOCUS'}</span></small></div><button class="tiny-action roadmap-week-move\""""
     if old_weekly in source:
         source = source.replace(old_weekly, new_weekly, 1)
@@ -73,12 +81,12 @@ def patch_app(app_path):
     # Photography is a January focus by default, with fortnightly cadence.
     source = source.replace(
         "selfdefence:3,socialchallenge:3,oldfriend:0,gift:2,haircut:0,useless:4",
-        "photography:0,selfdefence:3,socialchallenge:3,oldfriend:0,gift:2,haircut:0,useless:4",
+        "newspaper:0,photography:0,selfdefence:3,socialchallenge:3,oldfriend:0,gift:2,haircut:0,useless:4",
         1
     )
     source = source.replace(
         "const defaultWeek=WEEKLY_GOALS.has(id)?'all':1;\n    return {month:defaultMonth,week:defaultWeek,day:DEFAULT_PLAN_DAYS[id]||'Saturday',...saved};",
-        "const defaultWeek=id==='photography'?'alternate':(WEEKLY_GOALS.has(id)?'all':1);\n    const plan={month:defaultMonth,week:defaultWeek,day:DEFAULT_PLAN_DAYS[id]||'Saturday',...saved};\n    if(id==='photography' && saved.weekExplicit!==true) plan.week='alternate';\n    return plan;",
+        "const defaultWeek=id==='photography'?'alternate':(WEEKLY_GOALS.has(id)?'all':1);\n    const plan={month:defaultMonth,week:defaultWeek,day:DEFAULT_PLAN_DAYS[id]||'Saturday',...saved};\n    if(id==='photography' && saved.weekExplicit!==true) plan.week='alternate';\n    if(id==='newspaper') {\n      if(saved.monthExplicit!==true) plan.month=0;\n      if(saved.weekExplicit!==true) plan.week=1;\n      if(saved.dayExplicit!==true) plan.day='Saturday';\n    }\n    return plan;",
         1
     )
     # Avoid a nested JavaScript template string when rewriting the human-readable label.
@@ -90,11 +98,25 @@ def patch_app(app_path):
     )
     source = source.replace(
         "const next={...current,[field]:field==='month'&&value!=='all'?Number(value):field==='week'&&value!=='all'?Number(value):value};",
-        "const next={...current,[field]:field==='month'&&value!=='all'?Number(value):field==='week'&&value!=='all'&&value!=='alternate'?Number(value):value};\n    if(field==='week') next.weekExplicit=true;",
+        "const next={...current,[field]:field==='month'&&value!=='all'?Number(value):field==='week'&&value!=='all'&&value!=='alternate'?Number(value):value};\n    if(field==='month') next.monthExplicit=true;\n    if(field==='week') next.weekExplicit=true;\n    if(field==='day') next.dayExplicit=true;",
         1
     )
+    source = source.replace(
+        "const monthOptions=[['all','All year'],...window.SQ_MONTHS.map((name,i)=>[String(i),`${name} 2027`])];",
+        "const monthOptions=g.id==='newspaper'?window.SQ_MONTHS.map((name,i)=>[String(i),name+' 2027']):[['all','All year'],...window.SQ_MONTHS.map((name,i)=>[String(i),name+' 2027'])];",
+        1
+    )
+    source = source.replace(
+        "const monthOptions=[['all','All year'],...window.SQ_MONTHS.map((name,i)=>[i,name])];",
+        "const monthOptions=g.id==='newspaper'?window.SQ_MONTHS.map((name,i)=>[i,name]):[['all','All year'],...window.SQ_MONTHS.map((name,i)=>[i,name])];",
+        1
+    )
+    source = source.replace(
+        "const dayOptions=[...PLAN_DAYS.map(day=>[day,day]),['Every day','Every day']];",
+        "const dayOptions=g.id==='newspaper'?PLAN_DAYS.map(day=>[day,day]):[...PLAN_DAYS.map(day=>[day,day]),['Every day','Every day']];"
+    )
     old_options = "weekOptions=[['all','Every week'],[1,'Week 1'],[2,'Week 2'],[3,'Week 3'],[4,'Week 4'],[5,'Week 5']];"
-    new_options = "weekOptions=[['all','Every week'],['alternate','Every other week (1, 3, 5)'],[1,'Week 1'],[2,'Week 2'],[3,'Week 3'],[4,'Week 4'],[5,'Week 5']];"
+    new_options = "weekOptions=g.id==='newspaper'?[[1,'Week 1'],[2,'Week 2'],[3,'Week 3'],[4,'Week 4'],[5,'Week 5']]:[['all','Every week'],['alternate','Every other week (1, 3, 5)'],[1,'Week 1'],[2,'Week 2'],[3,'Week 3'],[4,'Week 4'],[5,'Week 5']];"
     if source.count(old_options) != 2:
         raise RuntimeError("Expected two week option lists, found " + str(source.count(old_options)))
     source = source.replace(old_options, new_options)
@@ -105,11 +127,16 @@ def patch_app(app_path):
     )
     source = source.replace(
         "week:fd.get('week')==='all'?'all':Number(fd.get('week')),day:fd.get('day')};data.goalPlans=",
-        "week:fd.get('week')==='all'?'all':fd.get('week')==='alternate'?'alternate':Number(fd.get('week')),day:fd.get('day'),weekExplicit:true};data.goalPlans=",
+        "week:fd.get('week')==='all'?'all':fd.get('week')==='alternate'?'alternate':Number(fd.get('week')),day:fd.get('day'),monthExplicit:true,weekExplicit:true,dayExplicit:true};data.goalPlans=",
         1
     )
     if "isWeekScheduledInSelectedWeek(p,selectedWeek)" not in source:
         raise RuntimeError("Fortnightly planner filtering was not installed")
+    if "Newspaper reading is a one-off goal" not in source or "dayExplicit" not in source:
+        raise RuntimeError("One-off newspaper scheduling was not installed")
+    weekly_set = re.search(r"const WEEKLY_GOALS = new Set\((.*?)\);", source)
+    if weekly_set and "'newspaper'" in weekly_set.group(1):
+        raise RuntimeError("Newspaper reading must not be configured as a weekly routine")
     if "roadmap-year-pool-visible" not in source:
         raise RuntimeError("Year-long goals are not visible on the roadmap")
 
