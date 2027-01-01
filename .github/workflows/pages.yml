@@ -1,8 +1,6 @@
 name: Deploy SIDEQUEST 2027 to GitHub Pages
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
