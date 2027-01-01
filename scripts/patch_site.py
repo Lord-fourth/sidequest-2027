@@ -40,8 +40,8 @@ if marker not in base_css:
 sw = site / "sw.js"
 if sw.exists():
     text = sw.read_text(encoding="utf-8")
-    text = re.sub(r"const CACHE = ['\\"][^'\\"]+['\\"];", "const CACHE = 'sidequest-2027-v3';", text, count=1)
-    m = re.search(r"const FILES = \\[(.*?)\\];", text, flags=re.S)
+    text = re.sub(r"""const CACHE = ['"][^'"]+['"];""", "const CACHE = 'sidequest-2027-v3';", text, count=1)
+    m = re.search(r"const FILES = \[(.*?)\];", text, flags=re.S)
     if m:
         files = m.group(1)
         for item in ["'./cloud-config.js'", "'./cloud-sync.js'", "'./cloud-sync.css'"]:
