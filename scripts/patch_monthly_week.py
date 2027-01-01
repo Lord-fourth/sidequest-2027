@@ -48,7 +48,7 @@ def patch_app(app_path):
 
     old_weekly = '<small>${esc(g.cadence)}</small></div><button class="tiny-action roadmap-week-move"'
     new_weekly = """<small>${g.id==='newspaper'?'One-off':esc(g.cadence)} <span class="week-scope-tag ${isYearLongGoal(g) ? 'year-round' : 'month-focus'}">${isYearLongGoal(g) ? 'YEAR-LONG' : monthName(m).toUpperCase() + ' FOCUS'}</span></small></div><button class="tiny-action roadmap-week-move\""""
-    new_weekly = """<small>${esc(g.cadence)} <span class="week-scope-tag ${isYearLongGoal(g) ? 'year-round' : 'month-focus'}">${isYearLongGoal(g) ? 'YEAR-LONG' : monthName(m).toUpperCase() + ' FOCUS'}</span></small></div><button class="tiny-action roadmap-week-move\""""
+"
     if old_weekly in source:
         source = source.replace(old_weekly, new_weekly, 1)
     elif "week-scope-tag" not in source:
@@ -96,6 +96,12 @@ def patch_app(app_path):
         source,
         count=1
     )
+    source = source.replace(
+        "function updateGoalPlan(goalId, field, value) {\n    const current=getGoalPlan(goalId);",
+        "function updateGoalPlan(goalId, field, value) {\n    if(goalId==='newspaper' && field==='month' && value==='all'){toast('Newspaper reading is a one-off goal. Choose one month.');return;}\n    const current=getGoalPlan(goalId);",
+        1
+    )
+
     source = source.replace(
         "const next={...current,[field]:field==='month'&&value!=='all'?Number(value):field==='week'&&value!=='all'?Number(value):value};",
         "const next={...current,[field]:field==='month'&&value!=='all'?Number(value):field==='week'&&value!=='all'&&value!=='alternate'?Number(value):value};\n    if(field==='month') next.monthExplicit=true;\n    if(field==='week') next.weekExplicit=true;\n    if(field==='day') next.dayExplicit=true;",
