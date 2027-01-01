@@ -145,4 +145,16 @@ def patch_app(app_path):
     if "roadmap-year-pool-visible" not in source:
         raise RuntimeError("Year-long goals are not visible on the roadmap")
 
+    # Align the one-off goal's default tracker metadata with its one-time schedule.
+    data_path = path.with_name("data.js")
+    data_source = data_path.read_text(encoding="utf-8")
+    newspaper_pattern = re.compile(r"  \{id:'newspaper',n:11,.*?\},", re.S)
+    newspaper_row = """  {id:'newspaper',n:11,title:'Read the full newspaper',cat:'Personal development',type:'newspaper',target:1,unit:'complete edition',cover:'📰',desc:'Read one complete edition of your chosen newspaper as a one-off experience. Track the sections you read and any unfamiliar words.',cadence:'One-off · one complete edition',finish:'Read one full edition and save a short summary or reflection.',next:'Choose your newspaper, configure its sections and read one complete edition.',weekly:['Read one full edition','Record unfamiliar words and a short summary'],milestones:[['Jan','Read one complete edition and save a short reflection']]},"""
+    data_source, data_count = newspaper_pattern.subn(newspaper_row, data_source, count=1)
+    if data_count != 1:
+        raise RuntimeError("Could not update the newspaper goal's one-off tracker metadata")
+    if "target:1,unit:'complete edition'" not in data_source:
+        raise RuntimeError("One-off newspaper target was not written")
+    data_path.write_text(data_source, encoding="utf-8")
+
     path.write_text(source, encoding="utf-8")
