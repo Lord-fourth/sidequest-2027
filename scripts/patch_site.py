@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import re
+import shutil
 import sys
 
 site = Path(sys.argv[1] if len(sys.argv) > 1 else "_site")
@@ -8,57 +9,71 @@ repo_root = Path(__file__).resolve().parent.parent
 index = site / "index.html"
 html = index.read_text(encoding="utf-8")
 
-css_tag = '<link rel="stylesheet" href="./cloud-sync.css">'
-if css_tag not in html:
-    html = html.replace("</head>", "  " + css_tag + "\n</head>", 1)
+# Copy the new Gemini-inspired visual layer into the Pages artifact.
+theme_source = repo_root / "gemini-ui.css"
+if not theme_source.exists():
+    raise SystemExit("Gemini UI stylesheet is missing from the repository")
+shutil.copyfile(theme_source, site / "gemini-ui.css")
 
+font_links = '''  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+'''
+if "fonts.googleapis.com/css2?family=Inter" not in html:
+    html = html.replace('  <link rel="stylesheet" href="styles.css">',
+                        '  <link rel="stylesheet" href="styles.css">\n' + font_links.rstrip())
+
+cloud_css = '<link rel="stylesheet" href="cloud-sync.css">'
+if cloud_css not in html:
+    html = html.replace("</head>", "  " + cloud_css + "\n</head>", 1)
+
+gemini_css = '<link rel="stylesheet" href="gemini-ui.css">'
+if gemini_css not in html:
+    html = html.replace("</head>", "  " + gemini_css + "\n</head>", 1)
+
+html = re.sub(r'<meta name="theme-color" content="[^"]*">',
+              '<meta name="theme-color" content="#0B0E14">', html, count=1)
+index.write_text(html, encoding="utf-8")
+
+# Keep Supabase client/config/cloud sync after the existing SIDEQUEST app.
 script_tag = '<script src="./cloud-sync.js"></script>'
 if script_tag not in html:
-    injection = """
+    injection = '''
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./cloud-config.js"></script>
   <script src="./cloud-sync.js"></script>
-"""
+'''
     if "</body>" not in html:
         raise SystemExit("index.html is missing </body>")
     html = html.replace("</body>", injection + "</body>", 1)
-index.write_text(html, encoding="utf-8")
+    index.write_text(html, encoding="utf-8")
 
-# Append the design-only refinement layer to the existing app stylesheet.
-# The bundled data model and application JavaScript are intentionally untouched.
-ux_source = repo_root / "ux-polish.css"
-styles = site / "styles.css"
-if not ux_source.exists() or not styles.exists():
-    raise SystemExit("UX stylesheet or base styles.css is missing")
-base_css = styles.read_text(encoding="utf-8")
-ux_css = ux_source.read_text(encoding="utf-8")
-marker = "/* SIDEQUEST UX polish v1"
-if marker not in base_css:
-    styles.write_text(base_css.rstrip() + "\n\n" + ux_css + "\n", encoding="utf-8")
+# Match installed PWA chrome to the new dark theme.
+manifest = site / "manifest.webmanifest"
+manifest_text = manifest.read_text(encoding="utf-8")
+manifest_text = re.sub(r'"background_color"\s*:\s*"[^"]+"',
+                       '"background_color": "#0B0E14"', manifest_text)
+manifest_text = re.sub(r'"theme_color"\s*:\s*"[^"]+"',
+                       '"theme_color": "#0B0E14"', manifest_text)
+manifest.write_text(manifest_text, encoding="utf-8")
 
-# Keep the old client cache from pinning an earlier build.
+# Precache new styles/assets and force older installed PWAs to refresh.
 sw = site / "sw.js"
-if sw.exists():
-    text = sw.read_text(encoding="utf-8")
-    text = re.sub(r"""const CACHE = ['"][^'"]+['"];""", "const CACHE = 'sidequest-2027-v3';", text, count=1)
-    m = re.search(r"const FILES = \[(.*?)\];", text, flags=re.S)
-    if m:
-        files = m.group(1)
-        for item in ["'./cloud-config.js'", "'./cloud-sync.js'", "'./cloud-sync.css'"]:
-            if item not in files:
-                files = files.rstrip() + ", " + item
-        text = text[:m.start(1)] + files + text[m.end(1):]
-    sw.write_text(text, encoding="utf-8")
+sw_text = sw.read_text(encoding="utf-8")
+sw_text = re.sub(r"const CACHE = .*?;", "const CACHE = 'sidequest-2027-v4';", sw_text, count=1)
+files_match = re.search(r"const FILES = \[(.*?)\];", sw_text, flags=re.S)
+if files_match:
+    files = files_match.group(1)
+    for item in ["'./gemini-ui.css'", "'./cloud-config.js'", "'./cloud-sync.js'", "'./cloud-sync.css'"]:
+        if item not in files:
+            files = files.rstrip() + ", " + item
+    sw_text = sw_text[:files_match.start(1)] + files + sw_text[files_match.end(1):]
+sw.write_text(sw_text, encoding="utf-8")
 
-# The local settings are only considered activity when meaningful progress exists.
-cloud = site / "cloud-sync.js"
-cloud_text = cloud.read_text(encoding="utf-8")
-cloud_text = cloud_text.replace("      Object.keys(value.settings || {}).length > 0 ||\n", "")
-cloud.write_text(cloud_text, encoding="utf-8")
-
-# Reflect the cloud/local hybrid model in the settings and privacy copy where those strings exist.
+# Keep cloud/local privacy wording and adapt one light inline tile to dark surfaces.
 app = site / "app.js"
 app_text = app.read_text(encoding="utf-8")
+app_text = app_text.replace("'#efede5'", "'var(--surface-2)'")
 app_text = app_text.replace(
     "Your records are stored locally in this browser.",
     "Your records are stored locally and sync to your private cloud account when you sign in."
@@ -69,12 +84,18 @@ app_text = app_text.replace(
 )
 app.write_text(app_text, encoding="utf-8")
 
-for name in ["index.html", "styles.css", "app.js", "data.js", "cloud-config.js", "cloud-sync.js", "cloud-sync.css", "manifest.webmanifest", "sw.js"]:
-    p = site / name
-    if not p.exists() or p.stat().st_size == 0:
+for name in ["index.html", "styles.css", "app.js", "data.js", "gemini-ui.css",
+             "cloud-config.js", "cloud-sync.js", "cloud-sync.css",
+             "manifest.webmanifest", "sw.js"]:
+    path = site / name
+    if not path.exists() or path.stat().st_size == 0:
         raise SystemExit(f"Required file missing or empty: {name}")
-if script_tag not in index.read_text(encoding="utf-8"):
-    raise SystemExit("Cloud sync script tag was not inserted")
-if "SIDEQUEST UX polish v1" not in styles.read_text(encoding="utf-8"):
-    raise SystemExit("UX stylesheet was not appended")
-print("Cloud sync and UX polish assets patched and verified.")
+patched = index.read_text(encoding="utf-8")
+for token in [gemini_css, cloud_css, script_tag, "fonts.googleapis.com/css2?family=Inter"]:
+    if token not in patched:
+        raise SystemExit(f"Missing required asset reference: {token}")
+if "sidequest-2027-v4" not in sw.read_text(encoding="utf-8"):
+    raise SystemExit("Service worker cache version was not bumped")
+if "Gemini-inspired SIDEQUEST UI" not in (site / "gemini-ui.css").read_text(encoding="utf-8"):
+    raise SystemExit("Gemini UI stylesheet was not copied")
+print("Gemini UI, cloud sync and PWA assets patched and verified.")
