@@ -62,7 +62,7 @@ manifest.write_text(manifest_text, encoding="utf-8")
 # Precache new styles/assets and force older installed PWAs to refresh.
 sw = site / "sw.js"
 sw_text = sw.read_text(encoding="utf-8")
-sw_text = re.sub(r"const CACHE = .*?;", "const CACHE = 'sidequest-2027-v9';", sw_text, count=1)
+sw_text = re.sub(r"const CACHE = .*?;", "const CACHE = 'sidequest-2027-v10';", sw_text, count=1)
 files_match = re.search(r"const FILES = \[(.*?)\];", sw_text, flags=re.S)
 if files_match:
     files = files_match.group(1)
@@ -108,12 +108,12 @@ patched = index.read_text(encoding="utf-8")
 for token in [gemini_css, cloud_css, script_tag, "fonts.googleapis.com/css2?family=Inter"]:
     if token not in patched:
         raise SystemExit(f"Missing required asset reference: {token}")
-if "sidequest-2027-v9" not in sw.read_text(encoding="utf-8"):
+if "sidequest-2027-v10" not in sw.read_text(encoding="utf-8"):
     raise SystemExit("Service worker cache version was not bumped")
 if "Gemini-inspired SIDEQUEST UI" not in (site / "gemini-ui.css").read_text(encoding="utf-8"):
     raise SystemExit("Gemini UI stylesheet was not copied")
 planner_js = app.read_text(encoding="utf-8")
-for marker in ["2027 Master Roadmap", "data-plan-drop-month", "data-plan-drop-day", "goalScheduleForm", "isGoalScheduledInMonth", "YEAR-LONG", "focus goals"]:
+for marker in ["2027 Master Roadmap", "data-plan-drop-month", "data-plan-drop-day", "goalScheduleForm", "isGoalScheduledInMonth", "YEAR-LONG", "focus goals", "Every other week", "roadmap-year-pool-visible"]:
     if marker not in planner_js:
         raise SystemExit(f"Planner interaction missing: {marker}")
 print("Gemini UI, cloud sync and PWA assets patched and verified.")

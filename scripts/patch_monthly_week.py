@@ -6,50 +6,16 @@ def patch_app(app_path):
 
     anchor = "  const WEEKLY_GOALS = new Set(['keyboard','badminton','juggling','photography','speaking','editing','newspaper','swimming','selfdefence','silence','bodylanguage','pullups','runclub','useless']);"
     helpers = """
-  // Month windows for the weekly planner: full-year routines plus goals with defined active phases.
-  const GOAL_ACTIVE_MONTHS = {
-    keyboard:[0,1,2,3,4,5,6,7,8,9,10,11],
-    badminton:[0,1,2,3,4,5,6,7,8,9,10,11],
-    juggling:[0,1,2,3,4,5,6,7,8,9,10,11],
-    photography:[0,1,2,3,4,5,6,7,8,9,10,11],
-    speaking:[0,1,2,3,4,5,6,7,8,9,10,11],
-    editing:[0,1,2,3,4,5,6,7,8,9,10,11],
-    songs:[0,1,2,3,4,5,6,7,8,9,10,11],
-    dances:[0,1,2,3,4,5,6,7,8,9,10,11],
-    cafes:[0,1,2,3,4,5,6,7,8,9,10,11],
-    newspaper:[0,1,2,3,4,5,6,7,8,9,10,11],
-    silence:[0,1,2,3,4,5,6,7,8,9,10,11],
-    bodylanguage:[0,1,2,3,4,5,6,7,8,9,10,11],
-    steps:[0,1,2,3,4,5,6,7,8,9,10,11],
-    pullups:[0,1,2,3,4,5,6,7,8,9,10,11],
-    runclub:[0,1,2,3,4,5,6,7,8,9,10,11],
-    artists:[0,1,2,3,4,5,6,7,8,9,10,11],
-    libraries:[1,4,7,10],
-    swimming:[1,2,3,4,5,6,7,8,9,10,11],
-    selfdefence:[3,4],
-    socialchallenge:[3],
-    oldfriend:[0],
-    gift:[2],
-    haircut:[0],
-    useless:[4,5,6],
-    story:[3,4,5,6,7,8],
-    film:[5,6,7,8,9],
-    parks:[0,1,2,3,4,5,6,7,8,9],
-    talks:[0,2,4,6,8,10],
-    outfits:[0,1,2,3,4,5,6,7,8,9]
-  };
   function isGoalScheduledInMonth(goal, month) {
-    const saved = data.goalPlans?.[goal.id];
-    if (saved && Object.prototype.hasOwnProperty.call(saved, 'month')) {
-      return saved.month === 'all' || Number(saved.month) === month;
-    }
-    const months = GOAL_ACTIVE_MONTHS[goal.id];
-    return !months || months.includes(month);
+    const plan = getGoalPlan(goal);
+    return plan.month === 'all' || Number(plan.month) === Number(month);
   }
   function isYearLongGoal(goal) {
-    const saved = data.goalPlans?.[goal.id];
-    if (saved && Object.prototype.hasOwnProperty.call(saved, 'month')) return saved.month === 'all';
-    return (GOAL_ACTIVE_MONTHS[goal.id] || Array.from({length:12}, (_, i) => i)).length === 12;
+    return getGoalPlan(goal).month === 'all';
+  }
+  function isWeekScheduledInSelectedWeek(plan, week) {
+    if (plan.week === 'alternate') return Number(week) % 2 === 1;
+    return plan.week === 'all' || Number(plan.week) === Number(week);
   }
 """
     if "function isGoalScheduledInMonth" not in source:
@@ -91,21 +57,59 @@ def patch_app(app_path):
     source = source.replace(old_footer, new_footer, 1)
 
 
-    # Show year-long routines directly on the roadmap instead of hiding them in a collapsed disclosure.
-    old_pool = """<details class="roadmap-year-pool"><summary><span><strong>All-year / unscheduled goals</strong><small>\${allYear.length} goals · recurring or not assigned to a specific month</small></span><span class="chip">Drag from here</span></summary>"""
-    new_pool = """<section class="roadmap-year-pool roadmap-year-pool-visible"><div class="roadmap-year-pool-head"><span><strong>Year-long routines</strong><small>\${allYear.length} goals · visible throughout 2027</small></span><span class="chip amber">Always active</span></div>"""
-    if old_pool in source:
-        source = source.replace(old_pool, new_pool, 1)
-    elif "roadmap-year-pool-visible" not in source:
-        raise SystemExit("Could not find the collapsed year-long goal pool")
+    # Keep year-long routines visible on the roadmap, never behind a collapsed disclosure.
+    pool_pattern = re.compile(r'<details class="roadmap-year-pool"><summary>.*?</summary>', re.S)
+    replacement = '<section class="roadmap-year-pool roadmap-year-pool-visible"><div class="roadmap-year-pool-head"><span><strong>Year-long routines</strong><small>Visible in every month of 2027</small></span><span class="chip amber">Always active</span></div>'
+    source, count = pool_pattern.subn(replacement, source, count=1)
+    if count != 1:
+        raise RuntimeError("Could not replace the collapsed year-long routine disclosure")
+    pool_start = source.find('class="roadmap-year-pool roadmap-year-pool-visible"')
+    pool_end = source.find('</details>', pool_start)
+    if pool_start < 0 or pool_end < 0:
+        raise RuntimeError("Could not find the year-long routine section closing tag")
+    source = source[:pool_end] + '</section>' + source[pool_end + len('</details>'):]
 
-    pool_marker = """<div class="roadmap-pool-goals">\${allYear.map(roadmapGoalChip).join('')||'<div class="roadmap-empty">All goals are assigned to a month.</div>'}</div></div>
-      </details>"""
-    pool_marker_new = """<div class="roadmap-pool-goals">\${allYear.map(roadmapGoalChip).join('')||'<div class="roadmap-empty">All goals are assigned to a month.</div>'}</div></div>
-      </section>"""
-    if pool_marker in source:
-        source = source.replace(pool_marker, pool_marker_new, 1)
-    elif "roadmap-year-pool-visible" in source and "</details>" in source[source.find("roadmap-year-pool-visible"):source.find("roadmap-year-pool-visible")+1500]:
-        raise SystemExit("Could not replace the year-long pool closing tag")
+    # Photography is a January focus by default, with fortnightly cadence.
+    source = source.replace(
+        "selfdefence:3,socialchallenge:3,oldfriend:0,gift:2,haircut:0,useless:4",
+        "photography:0,selfdefence:3,socialchallenge:3,oldfriend:0,gift:2,haircut:0,useless:4",
+        1
+    )
+    source = source.replace(
+        "const defaultWeek=WEEKLY_GOALS.has(id)?'all':1;\n    return {month:defaultMonth,week:defaultWeek,day:DEFAULT_PLAN_DAYS[id]||'Saturday',...saved};",
+        "const defaultWeek=id==='photography'?'alternate':(WEEKLY_GOALS.has(id)?'all':1);\n    const plan={month:defaultMonth,week:defaultWeek,day:DEFAULT_PLAN_DAYS[id]||'Saturday',...saved};\n    if(id==='photography' && saved.weekExplicit!==true) plan.week='alternate';\n    return plan;",
+        1
+    )
+    # Avoid a nested JavaScript template string when rewriting the human-readable label.
+    source = re.sub(
+        r"function planWeekLabel\(value\) \{[^\n]+\}",
+        "function planWeekLabel(value) { return value==='all'?'Every week':value==='alternate'?'Every other week':'Week '+value; }",
+        source,
+        count=1
+    )
+    source = source.replace(
+        "const next={...current,[field]:field==='month'&&value!=='all'?Number(value):field==='week'&&value!=='all'?Number(value):value};",
+        "const next={...current,[field]:field==='month'&&value!=='all'?Number(value):field==='week'&&value!=='all'&&value!=='alternate'?Number(value):value};\n    if(field==='week') next.weekExplicit=true;",
+        1
+    )
+    old_options = "weekOptions=[['all','Every week'],[1,'Week 1'],[2,'Week 2'],[3,'Week 3'],[4,'Week 4'],[5,'Week 5']];"
+    new_options = "weekOptions=[['all','Every week'],['alternate','Every other week (1, 3, 5)'],[1,'Week 1'],[2,'Week 2'],[3,'Week 3'],[4,'Week 4'],[5,'Week 5']];"
+    if source.count(old_options) != 2:
+        raise RuntimeError("Expected two week option lists, found " + str(source.count(old_options)))
+    source = source.replace(old_options, new_options)
+    source = source.replace(
+        "(p.week==='all'||Number(p.week)===selectedWeek)",
+        "isWeekScheduledInSelectedWeek(p,selectedWeek)",
+        1
+    )
+    source = source.replace(
+        "week:fd.get('week')==='all'?'all':Number(fd.get('week')),day:fd.get('day')};data.goalPlans=",
+        "week:fd.get('week')==='all'?'all':fd.get('week')==='alternate'?'alternate':Number(fd.get('week')),day:fd.get('day'),weekExplicit:true};data.goalPlans=",
+        1
+    )
+    if "isWeekScheduledInSelectedWeek(p,selectedWeek)" not in source:
+        raise RuntimeError("Fortnightly planner filtering was not installed")
+    if "roadmap-year-pool-visible" not in source:
+        raise RuntimeError("Year-long goals are not visible on the roadmap")
 
     path.write_text(source, encoding="utf-8")
