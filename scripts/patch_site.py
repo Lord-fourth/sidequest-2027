@@ -102,7 +102,7 @@ patched = index.read_text(encoding="utf-8")
 for token in [gemini_css, cloud_css, script_tag, "fonts.googleapis.com/css2?family=Inter"]:
     if token not in patched:
         raise SystemExit(f"Missing required asset reference: {token}")
-if "sidequest-2027-v6" not in sw.read_text(encoding="utf-8"):
+if "sidequest-2027-v7" not in sw.read_text(encoding="utf-8"):
     raise SystemExit("Service worker cache version was not bumped")
 if "Gemini-inspired SIDEQUEST UI" not in (site / "gemini-ui.css").read_text(encoding="utf-8"):
     raise SystemExit("Gemini UI stylesheet was not copied")
